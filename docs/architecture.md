@@ -34,6 +34,8 @@ The diagram shows Docker DNS names. The two `llm-api` listeners share one Nginx 
 
 A loopback binding restricts the **host** listener. Containers sharing a Docker network can still reach each other by service name. Treat the shared network as trusted. Keep the connector configuration and credentials outside this repository. See [tunnel mappings](../README.md#docker-networking-and-optional-cloudflare-tunnel).
 
+Document search is a separate `llm-search` Compose project. Weaviate calls its `embedder` and `reranker` containers on a private network and publishes only loopback ports 8092 and 50051. No chat path calls it yet. Connecting it means wrapping `retrieve()` in a service on the internal network instead of exposing Weaviate. See [document search](search.md) for status and open decisions.
+
 ## How requests travel
 
 ### Browser to saved chat

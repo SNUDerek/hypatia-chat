@@ -1,0 +1,61 @@
+# CPU-only, offline retrieval: Weaviate with in-cluster embedder and reranker.
+# See HANDOFF.md for design decisions and README.md#document-search for operation.
+name: llm-search
+x-hardening: &hardening
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  restart: unless-stopped
+  logging:
+    options:
+      max-size: 10m
+      max-file: "3"
+services:
+  weaviate:
+    <<: *hardening
+    image: cr.weaviate.io/semitechnologies/weaviate@sha256:e300d41faf1cff599b567b3120c658a5bb7edc7eef8334951316cafb2ae814c2 # 1.41.3
+    command: ["--host", "0.0.0.0", "--port", "8080", "--scheme", "http"]
+    ports:
+      - "127.0.0.1:8092:8080"   # REST, loopback only until auth is configured
+      - "127.0.0.1:50051:50051" # gRPC, required by the v4 Python client
+    volumes:
+      - weaviate_data:/var/lib/weaviate
+    environment:
+      PERSISTENCE_DATA_PATH: /var/lib/weaviate
+      CLUSTER_HOSTNAME: node1
+      ENABLE_MODULES: text2vec-transformers,reranker-transformers
+      TRANSFORMERS_INFERENCE_API: http://embedder:8080
+      RERANKER_INFERENCE_API: http://reranker:8080
+      # Korean BM25 tokenizer, used only when the schema selects KAGOME_KR.
+      ENABLE_TOKENIZER_KAGOME_KR: "true"
+      LIMIT_RESOURCES: "true"
+      GOMEMLIMIT: 1GiB
+      DISABLE_TELEMETRY: "true"
+      # Baseline only: anonymous access on loopback. Enable API keys and RBAC before team use.
+      AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: "true"
+      QUERY_DEFAULTS_LIMIT: 20
+    depends_on:
+      embedder: {condition: service_healthy}
+      reranker: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/v1/.well-known/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  embedder:
+    <<: *hardening
+    build: {context: ., dockerfile: embedder.Dockerfile}
+    environment:
+      ENABLE_CUDA: "0"
+    healthcheck: &inference-health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/.well-known/ready')"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+  reranker:
+    <<: *hardening
+    build: {context: ., dockerfile: reranker.Dockerfile}
+    environment:
+      ENABLE_CUDA: "0"
+    healthcheck: *inference-health
+volumes:
+  weaviate_data:

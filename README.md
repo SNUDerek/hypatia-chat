@@ -222,6 +222,30 @@ python3 scripts/check.py
 
 Inspect the logs for offloaded layers. Compare identical prompts after warmup. Return to CPU with `docker compose up -d`.
 
+## Document search
+
+The [search](search/) stack adds offline, CPU-only retrieval over a curated document set: Weaviate with hybrid BM25 and vector search, a multilingual e5-small embedder and a multilingual cross-encoder reranker. It runs as a separate Compose project, uses about 2.2 GB of RAM, and is not yet connected to chat. Current status, test results and open decisions are in [docs/search.md](docs/search.md). Design rationale is in the [handoff](search/HANDOFF.md).
+
+```sh
+cd search
+docker compose up -d --build --wait
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+curl -s 127.0.0.1:8092/v1/.well-known/ready -o /dev/null -w '%{http_code}\n'
+```
+
+The build downloads both models. Afterwards the containers run offline. Weaviate listens on loopback only, with REST on 8092 and gRPC on 50051, and allows anonymous access. Enable API keys and RBAC before anything other than local tools can reach it.
+
+Choose BM25 tokenization before creating the collection, because it cannot be changed later. `kagome_kr` matches inflected Korean words, such as 보관하나요 against 보관한다, and still matches English keywords. `word` matches only exact Korean word forms. Then create, ingest and query:
+
+```sh
+export SEARCH_TOKENIZATION=kagome_kr   # or word
+.venv/bin/python -I rag_baseline.py init
+.venv/bin/python -I rag_baseline.py ingest /path/to/docs
+.venv/bin/python -I rag_baseline.py query "백업 파일은 며칠 동안 보관하나요?"
+```
+
+Ingest reads `.md` and `.txt` files and re-ingesting a file overwrites its chunks. Delete a shrunken file's chunks by `source` first, or later chunks remain. Queries print rerank and hybrid scores followed by the assembled prompt. In testing, retrieval took about 1.1 seconds, mostly reranking 20 candidates. Retrieved context is capped at 4,000 tokens, because CPU prompt processing would make larger contexts slow even though the server allows 131,072. `SEARCH_COLLECTION` selects another collection for experiments.
+
 ## Docker networking and optional Cloudflare Tunnel
 
 The Aegra service uses the inference gateway over Docker DNS even for local chat. To use Aegra or a tunnel, create the shared network once and start the gateway from the repository root.

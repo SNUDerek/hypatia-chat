@@ -11,6 +11,7 @@ Read [Architecture](architecture.md) to trace a request from its public origin t
 | Model setting | [Settings lifecycle](features.md#model-settings-and-memory) | Old threads, browser defaults, graph validation and the separate raw API allowlist |
 | New graph node or tool | [graph.py](../agent/graph.py), [aegra.json](../agent/aegra.json) | Authentication, checkpoint compatibility, streaming consumers, [agent build context](../agent/.dockerignore) |
 | New public endpoint | [Request paths](architecture.md#how-requests-travel), [proxy.py](../accounts/proxy.py) | Relevant Nginx location, ownership checks, request and response schemas, [API Docs](../ui/public/docs.html) |
+| Document search | [Search status](search.md), [rag_baseline.py](../search/rag_baseline.py), [search compose](../search/compose.yaml), [handoff](../search/HANDOFF.md) | Tokenization is fixed per collection, e5 query and passage prefixes, embedder and reranker image rebuilds, anonymous access before exposure |
 | Model or hardware tuning | [compose.yaml](../compose.yaml), [model selection](../scripts/select_model.py) | Template support, per-slot capacity, [activation and rollback](../scripts/activate.sh), [MTP draft head](features.md#terminal-clients-and-model-switching) matching the model |
 
 ## What needs a rebuild
