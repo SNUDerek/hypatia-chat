@@ -1,0 +1,20 @@
+services:
+  llm:
+    restart: unless-stopped
+  gateway:
+    image: nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+    depends_on:
+      - llm
+    volumes:
+      - ./gateway.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      default:
+      tunnel:
+        aliases: [llm-api]
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+networks:
+  tunnel:
+    external: true
+    name: llm-tunnel

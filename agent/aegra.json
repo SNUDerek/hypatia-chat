@@ -1,0 +1,4 @@
+{
+  "graphs": {"chat": "./graph.py:graph"},
+  "auth": {"path": "./auth.py:auth"}
+}

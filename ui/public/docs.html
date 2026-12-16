@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>API docs · Hypatia</title>
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/docs.css">
+<script src="/docs.js" defer></script>
+<body>
+<header><a class="brand" href="/"><span class="mark">ℌ</span> Hypatia</a><a href="/">← Back to chat</a></header>
+<p id="loading" role="status">Opening docs…</p>
+<main hidden>
+  <div class="eyebrow">API documentation</div>
+  <h1>Chat with Hypatia in Python</h1>
+  <p>Use the <a href="#llm">LLM API</a> to stream a reply with your own message history. Use the <a href="#chat">Chat API</a> to continue a conversation saved in Hypatia.</p>
+  <div class="setup">
+    <h2>Before you start</h2>
+    <ol>
+      <li>In the chat sidebar, open <strong>Account → Generate token</strong>. One token works with both APIs. Rotating it invalidates the old one.</li>
+      <li>Install Requests with <code>python3 -m pip install requests</code>.</li>
+      <li>Download or copy a script below and run it in a terminal. Paste your token at the hidden prompt or set <code>HYPATIA_TOKEN</code> in your environment. Keep it out of your code.</li>
+    </ol>
+  </div>
+  <section id="llm">
+    <h2>Stream a model reply</h2>
+    <div class="endpoint"><b>POST</b><code></code></div>
+    <p>Run <code>python3 llm.py</code>. Change the message in <code>payload</code> to ask your own question. For a follow-up, include earlier turns in <code>messages</code>. These calls do not create sidebar chats.</p>
+  </section>
+  <section id="chat">
+    <h2>Start or resume a saved chat</h2>
+    <div class="endpoint"><b>POST</b><code></code></div>
+    <p>Run <code>python3 chat.py</code> to create a thread and send two messages. The second request sends only the new question. Refresh Hypatia to see the thread in your sidebar.</p>
+    <p>To resume, set <code>HYPATIA_THREAD</code> to the printed thread ID and run the script again. Use the same account that created the thread.</p>
+  </section>
+  <h2>Troubleshooting</h2>
+  <dl>
+    <dt>401 · Unauthorized</dt><dd>Check that you copied the full API token, including the <code>hyp_</code> prefix. Your password and browser session cannot be used as API tokens.</dd>
+    <dt>404 · Thread unavailable</dt><dd>Check the thread ID and account. Unset <code>HYPATIA_THREAD</code> to start fresh.</dd>
+    <dt>429 · Request in progress</dt><dd>Wait for your current reply to finish before sending another request from the same account.</dd>
+  </dl>
+</main>
+</body>
+</html>

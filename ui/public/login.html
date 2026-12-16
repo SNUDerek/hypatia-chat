@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in · Hypatia</title>
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/account.css">
+<script src="/account.js" defer></script>
+<body class="login">
+  <div class="login-card">
+    <div class="login-brand"><span class="mark">ℌ</span>Hypatia</div>
+    <h1 id="login-title">Sign in</h1>
+    <form method="post" id="sign-in" class="account-form">
+      <label>Username<input name="username" autocomplete="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_\-]+" autofocus></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required minlength="12" maxlength="128"></label>
+      <fieldset id="registration" hidden disabled>
+        <p>Use 3–32 letters, numbers, underscores or hyphens for your username and at least 12 characters for your password.</p>
+        <label>Confirm password<input type="password" name="confirm" autocomplete="new-password" required maxlength="128"></label>
+        <label>Display name (optional)<input name="name" autocomplete="name" maxlength="80"></label>
+        <label>Invite code<input name="invite" autocomplete="off" required maxlength="80" placeholder="BigGreenGiraffe"></label>
+        <p>Personal testing server. Chats are private to your account in the app. The host operator can access stored messages. Avoid sensitive information.</p>
+      </fieldset>
+      <div id="login-error" role="alert"></div>
+      <button class="primary" id="login-submit" disabled>Sign in</button>
+    </form>
+    <button id="switch-login" disabled>Have an invite? Create account</button>
+  </div>
+</body>
+</html>

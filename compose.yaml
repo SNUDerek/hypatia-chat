@@ -1,0 +1,42 @@
+services:
+  llm:
+    image: ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:5f98568e37b783ec392f8a3c7b02b6246009a022a3a70b766c78add8f9f67863
+    user: "${HOST_UID:?Run scripts/select_model.py}:${HOST_GID:?Missing GID}"
+    ports:
+      - "127.0.0.1:8088:8080"
+    volumes:
+      - ./models:/models:ro
+      - type: bind
+        source: ./api-key
+        target: /run/api-key
+        read_only: true
+        bind:
+          create_host_path: false
+    command:
+      - --model
+      - "${MODEL:?Select a model first}"
+      - --alias
+      - local
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8080"
+      - --api-key-file
+      - /run/api-key
+      - --threads
+      - "${THREADS:-8}"
+      - --ctx-size
+      - "${CONTEXT:-16384}"
+      - --parallel
+      - "${PARALLEL:-2}"
+      - --no-ui
+      - --no-slots
+    environment:
+      LLAMA_ARG_N_GPU_LAYERS: "0"
+      HOME: /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging:
+      options:
+        max-size: 10m
+        max-file: "3"

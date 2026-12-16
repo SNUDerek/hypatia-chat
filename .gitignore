@@ -1,0 +1,35 @@
+# Local credentials and generated settings at any depth
+api-key
+agent-key
+api-key.*
+agent-key.*
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.cloudflared/
+.aws/
+
+# Downloads and runtime artifacts
+/models/
+*.gguf
+*.part
+*.log
+__pycache__/
+*.py[cod]
+.venv/
+
+# Local development context and private project notes
+.codex/
+.agents/
+/project-spec.md
+/implementation-plan.md
+/ui/login
+/ui/htpasswd
+
+/backups/
+/multi-user.md
+/accounts/secrets/
+
+.ruff_cache/

@@ -1,0 +1,8 @@
+services:
+  llm:
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128
+    group_add:
+      - "${RENDER_GID:?Select the model on the GPU host}"
+    environment:
+      LLAMA_ARG_N_GPU_LAYERS: "${GPU_LAYERS:-12}"

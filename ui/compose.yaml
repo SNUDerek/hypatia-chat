@@ -1,0 +1,19 @@
+name: llm-ui
+services:
+  chat-ui:
+    image: nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+    user: "${UI_UID:?Run setup.py}:${UI_GID:?Run setup.py}"
+    restart: unless-stopped
+    ports: ["127.0.0.1:8090:8080"]
+    networks: [tunnel]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./public:/srv/chat:ro
+      - ./nginx.conf:/run/chat.conf:ro
+    entrypoint: ["nginx", "-c", "/run/chat.conf", "-g", "daemon off;"]
+
+networks:
+  tunnel:
+    external: true
+    name: llm-tunnel
