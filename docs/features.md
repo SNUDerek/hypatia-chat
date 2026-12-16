@@ -34,7 +34,7 @@ Usernames allow 3–32 ASCII letters, digits, underscores and hyphens, with case
 | Send | `POST /{id}/runs/stream` | Submit one human message and `input.chat_settings`. The graph already has earlier turns. |
 | Delete | `DELETE /{id}` | Confirm using the chat title. Deleting the selected thread returns to an empty chat. |
 
-For direct API use, the [thread reference](../README.md#chat-and-thread-endpoints) also covers non-streaming runs, history and assistant discovery. The gateway returns 404 for a missing thread or a thread owned by someone else.
+For direct API use, the [thread reference](api.md#endpoints) also covers non-streaming runs, history and assistant discovery. The gateway returns 404 for a missing thread or a thread owned by someone else.
 
 ## Model settings and memory
 
@@ -74,6 +74,6 @@ To add a setting, update the controls, JavaScript defaults, graph validation and
 | [scripts/select_model.py](../scripts/select_model.py) | Resolves a public Hugging Face revision, resumes downloads, verifies shard hashes and replaces the generated root `.env` after verification. Creates the model key only when absent. |
 | [scripts/activate.sh](../scripts/activate.sh) | Recreates the CPU deployment, includes the gateway override when running and checks the private API. On failure it can restore a previously saved `.env.previous`. |
 
-Model selection happens at startup. The alias stays `local` and old threads remain in PostgreSQL across switches. Check the new template's reasoning behavior and context capacity. Use the [model switching instructions](../README.md#change-models) to prepare rollback before switching. The [Vulkan override](../compose.vulkan.yaml) is opt-in.
+Model selection happens at startup. The alias stays `local` and old threads remain in PostgreSQL across switches. Check the new template's reasoning behavior and context capacity. Use the [model switching instructions](operations.md#change-models) to prepare rollback before switching. The [Vulkan override](../compose.vulkan.yaml) is opt-in.
 
-[Multi-token prediction](../README.md#multi-token-prediction) is set by `SPEC_TYPE`, `DRAFT_MODEL` and `DRAFT_N_MAX` in `.env`, read by the `llm` service in [compose.yaml](../compose.yaml). It is off unless `.env` enables it. The selector rewrites `.env` without these keys, so every switch disables MTP, including a switch back to Qwen4. This prevents a draft head from loading next to a model it does not match. If the selector learns to preserve or set these keys, pair each draft head with its main model and keep the off default for every other model.
+[Multi-token prediction](operations.md#multi-token-prediction) is set by `SPEC_TYPE`, `DRAFT_MODEL` and `DRAFT_N_MAX` in `.env`, read by the `llm` service in [compose.yaml](../compose.yaml). It is off unless `.env` enables it. The selector rewrites `.env` without these keys, so every switch disables MTP, including a switch back to Qwen4. This prevents a draft head from loading next to a model it does not match. If the selector learns to preserve or set these keys, pair each draft head with its main model and keep the off default for every other model.

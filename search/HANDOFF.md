@@ -19,7 +19,7 @@ Stand up a self-hosted, **offline, CPU-only** retrieval service that adds docume
 | `reranker.Dockerfile` | Custom `reranker-transformers` image with `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` baked in |
 | `rag_baseline.py` | Schema creation, heading-aware chunking, ingest, hybrid+rerank retrieval, token-budgeted prompt assembly, CLI |
 
-**Status (2026-12-17):** running on this host with Weaviate 1.41.3 and `weaviate-client` 4.25.1. Setup steps 1–7 pass against a throwaway collection of this repo's docs plus a Korean note: 68 chunks ingested in about 7 s, retrieval about 1.1 s median with reranking, and the stack uses about 2.2 GB of RAM. The `SharedDocs` collection has not been created yet because BM25 tokenization is still undecided. See [Document search](../README.md#document-search) for operation.
+**Status (2026-12-17):** running on this host with Weaviate 1.41.3 and `weaviate-client` 4.25.1. Setup steps 1–7 pass against a throwaway collection of this repo's docs plus a Korean note: 68 chunks ingested in about 7 s, retrieval about 1.1 s median with reranking, and the stack uses about 2.2 GB of RAM. The `SharedDocs` collection has not been created yet because BM25 tokenization is still undecided. See [Document search](../docs/search.md) for operation.
 
 Changes from the original bundle:
 

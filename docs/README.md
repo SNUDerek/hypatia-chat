@@ -1,6 +1,14 @@
 # Extending Hypatia
 
-Read [Architecture](architecture.md) to trace a request from its public origin to the model and database. Use the [Feature reference](features.md) to find the code that owns a behavior. For installation, credentials and API examples, see the [project README](../README.md).
+Read [Architecture](architecture.md) to trace a request from its public origin to the model and database. Use the [Feature reference](features.md) to find the code that owns a behavior. For installation, starting and stopping, invites and API examples, see the [project README](../README.md).
+
+| Page | Audience | Contents |
+| --- | --- | --- |
+| [User guide](user-guide.md) | Invited users | Browser chat, conversation settings, example scripts and terminal clients |
+| [API reference](api.md) | API users | Both APIs, accepted fields, endpoints, streaming and errors |
+| [Host operations](operations.md) | Server owner | Credentials, limits, model switching, MTP, context size, Vulkan and remote access |
+| [Document search](search.md) | Server owner | Weaviate retrieval stack status and open decisions |
+| [Architecture](architecture.md), [Feature reference](features.md) | Contributors | Request paths, data ownership and where behavior lives |
 
 ## Where to start a change
 
@@ -21,7 +29,7 @@ Run commands from the repository root. The three Compose projects have separate 
 - **Static UI files** under [ui/public](../ui/public/) are bind-mounted. Refresh the browser to pick up changes. A checkout used by running containers serves edits immediately.
 - **Nginx configuration** is mounted from [ui/nginx.conf](../ui/nginx.conf), [agent/proxy.conf](../agent/proxy.conf) and [gateway.conf](../gateway.conf). Recreate the affected proxy to pick up a replaced file. Preserve the tunnel override when managing the inference gateway.
 - **Agent and accounts Python** are copied into separate images. Check both the Dockerfile and `.dockerignore` when adding modules. The [agent image](../agent/Dockerfile) explicitly lists its dependencies and entry files. The [accounts image](../accounts/Dockerfile) copies top-level Python and SQL files.
-- **Schema changes** run through [migrate.py](../accounts/migrate.py) and [schema.sql](../accounts/schema.sql). Make changes repeatable. Back up the database before changing stored data. Follow the [bootstrap order](../README.md#invitation-only-deployment) on a fresh host. The `history` volume holds accounts and conversations together.
+- **Schema changes** run through [migrate.py](../accounts/migrate.py) and [schema.sql](../accounts/schema.sql). Make changes repeatable. Back up the database before changing stored data. Follow the [bootstrap order](../README.md#3-start) on a fresh host. The `history` volume holds accounts and conversations together.
 
 Examples for an existing installation, run individually as needed. Recreating services can interrupt requests.
 
@@ -56,8 +64,8 @@ docker compose -f agent/compose.yaml config -q
 docker compose -f ui/compose.yaml config -q
 ```
 
-The account integration test uses real services and creates and deletes disposable users. It reads administrator credentials from `ui/login`, which can become stale after a password change. Check [test prerequisites](../README.md#check-the-multi-user-configuration) first. The Vulkan check needs the render group setting generated on a GPU host.
+The account integration test uses real services and creates and deletes disposable users. It reads administrator credentials from `ui/login`, which can become stale after a password change. Check [test prerequisites](operations.md#check-the-multi-user-configuration) first. The Vulkan check needs the render group setting generated on a GPU host.
 
 ## Documentation and privacy
 
-Keep hostnames generic and use placeholders for credentials. Avoid copying private deployment files, live conversations or test tokens into fixtures and screenshots. When changing an API, update the relevant [root examples](../README.md#python-api-examples), [agent guide](../agent/README.md), and browser [example scripts](../ui/public/examples/). Keep the route and ownership descriptions here aligned with the running code.
+Keep hostnames generic and use placeholders for credentials. Avoid copying private deployment files, live conversations or test tokens into fixtures and screenshots. When changing an API, update the relevant [root examples](../README.md#example-requests), [API reference](api.md), [agent guide](../agent/README.md), and browser [example scripts](../ui/public/examples/). Keep the route and ownership descriptions here aligned with the running code.
