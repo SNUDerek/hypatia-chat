@@ -45,8 +45,10 @@ Browser defaults live in [chat.js](../ui/public/chat.js). Input ranges and choic
 | `system_prompt` | `You are Hypatia, a chat assistant` | Prepended for each inference call if nonempty. Up to 4,000 characters. |
 | `temperature`, `top_p` | 0.6, 0.9 | Passed to the model. Temperature ranges from 0 to 2. Top P is greater than 0 and at most 1. |
 | `reasoning` | `off` | Sends `enable_thinking` in template arguments. Enabled levels also set `reasoning_effort` to `low`, `high` or `xhigh`. Model templates differ. |
-| `context` | 6,144 | Per-turn estimated budget. UI choices range from 2,048 through 8,192 tokens. |
+| `context` | 6,144 | Per-turn estimated budget. UI choices range from 2,048 tokens to the live server limit. The graph clamps saved values to that limit on each turn. |
 | `max_tokens` | 1,024 | Reply budget from 64 to 4,096 tokens. Reasoning can consume this budget. |
+
+The context limit has one source: llama.cpp's per-slot `n_ctx`, set by `CONTEXT` and `PARALLEL` in [compose.yaml](../compose.yaml). The internal gateway exposes `GET /props` on port 8081 only. [proxy.py](../accounts/proxy.py) `server_limits()` serves it to the UI as `GET /account/limits`, and [graph.py](../agent/graph.py) `server_context()` reads it directly. Both cache the value for 30 seconds. [chat.js](../ui/public/chat.js) builds the context options from it. Do not reintroduce a fixed context ceiling in these files. The reply cap is `REPLY_MAX` in proxy.py and the `max_tokens` field in graph.py. Change both together.
 
 **Settings have two persistence paths.** The browser saves `metadata.chat_settings` for reopening the editor. Each browser turn also sends the full settings object in `input.chat_settings`, which LangGraph checkpoints. An API run without that field reuses the checkpointed settings. A metadata-only edit does not change the graph until a run supplies the new values. A partial input dictionary replaces the previous dictionary and gets defaults for unspecified fields. API-only overrides do not automatically update the browser's metadata.
 
@@ -73,3 +75,5 @@ To add a setting, update the controls, JavaScript defaults, graph validation and
 | [scripts/activate.sh](../scripts/activate.sh) | Recreates the CPU deployment, includes the gateway override when running and checks the private API. On failure it can restore a previously saved `.env.previous`. |
 
 Model selection happens at startup. The alias stays `local` and old threads remain in PostgreSQL across switches. Check the new template's reasoning behavior and context capacity. Use the [model switching instructions](../README.md#change-models) to prepare rollback before switching. The [Vulkan override](../compose.vulkan.yaml) is opt-in.
+
+[Multi-token prediction](../README.md#multi-token-prediction) is set by `SPEC_TYPE`, `DRAFT_MODEL` and `DRAFT_N_MAX` in `.env`, read by the `llm` service in [compose.yaml](../compose.yaml). It is off unless `.env` enables it. The selector rewrites `.env` without these keys, so every switch disables MTP, including a switch back to Qwen4. This prevents a draft head from loading next to a model it does not match. If the selector learns to preserve or set these keys, pair each draft head with its main model and keep the off default for every other model.

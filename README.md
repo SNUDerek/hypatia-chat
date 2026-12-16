@@ -114,7 +114,7 @@ Open **Settings** in the chat header to change how the next reply is generated. 
 | Temperature | 0.6 | Lower values make output more predictable |
 | Top P | 0.9 | Limits sampling to more probable tokens |
 | Reasoning | Off | Qwen4 also supports Low, High and Extra high. Higher effort can consume the reply budget before producing an answer |
-| Context budget | 6,144 tokens | Estimated total for instructions, recent turns, template overhead and reply. Select up to the configured 8,192-token server limit |
+| Context budget | 6,144 tokens | Estimated total for instructions, recent turns, template overhead and reply. Choices go up to the running server's per-slot limit, 131,072 tokens by default |
 | Reply limit | 1,024 tokens | Caps generation including reasoning. Shorter limits can cut answers off |
 
 The browser saves preferences in thread metadata and sends them as `input.chat_settings` with each new turn. The graph checkpoints the last settings used. The system prompt is stored with the conversation, so keep secrets out of it. The context control changes how much history the graph sends. Changing the server allocation requires restarting llama.cpp with a different `CONTEXT` value. Reasoning options depend on the active model template.
@@ -171,9 +171,49 @@ The activation script waits for container health and runs the API checks. If eit
 
 Compose recreates the service when the model path changes. Existing downloads are preserved. To roll back, run `cp .env.previous .env && docker compose up -d`. Calling the selector without arguments returns to Qwen4 Q4_K_M.
 
+**Switching models turns off multi-token prediction.** The selector rewrites `.env` without the `SPEC_TYPE` and `DRAFT_MODEL` lines, so the new model starts without a draft head. This is deliberate. An MTP head only works with the model it was trained for, and loading the Qwen4 head next to another model makes activation fail and roll back. After returning to Qwen4 with the selector, re-add the [MTP lines](#multi-token-prediction) to `.env` and run `docker compose up -d`. A rollback with `.env.previous` restores whatever MTP setting that file held.
+
+## Multi-token prediction
+
+Qwen4 decodes about 25% faster on CPU with its multi-token prediction (MTP) head enabled. The ggml-org GGUF omits the head, so it comes from a separate verified download of unsloth's Q8_0 sidecar, 2.0 GB, carrying Qwen's December 2026 MTP weights. Enable it with these `.env` lines:
+
+```sh
+SPEC_TYPE=draft-mtp
+DRAFT_MODEL=/models/unsloth/Qwen4-35B-A3B-GGUF/3260a77d6f04ad2a5b227b1915b6a1d148140fad/MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf
+```
+
+Download the file to that path with `curl -L -o <path> https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b227b1915b6a1d148140fad/MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf` and check SHA-256 `09ee7bbed8eb6e8108c4d5eadbfb34f24e899a74ebae65a6675e7b0d660d7cf6`. `DRAFT_N_MAX` sets drafted tokens per step and defaults to 2. To disable MTP, remove the lines or set `SPEC_TYPE=none`, then run `docker compose up -d`.
+
+Measured on eight CPU threads with 384-token replies, single stream:
+
+| Draft tokens | Code | Prose | Explanation | Mean tokens/s |
+|---|---|---|---|---|
+| Off | 14.6 | 14.6 | 14.7 | 14.7 |
+| 1 | 19.2 | 16.3 | 17.9 | 17.8 |
+| 2 (default) | 20.5 | 15.3 | 18.8 | 18.3 |
+| 3 | 21.4 | 14.1 | 18.8 | 18.1 |
+
+Gains depend on how predictable the text is. Code and structured explanations benefit most, while creative prose gains little and becomes slower than baseline with three draft tokens. Results at temperature 1.0 were close to greedy decoding. MTP works with both slots. Two simultaneous streams each measured 13 to 15 tokens per second. Prompt processing is about 5% slower. Look for `loading draft model` in the llama.cpp logs to confirm it is active.
+
+## Context size
+
+`CONTEXT` is the total for all slots. Each of the `PARALLEL` slots gets an equal share. The default of 262,144 with two slots gives 131,072 tokens per slot. `KV_TYPE` sets the KV cache precision, `q8_0` by default. Set `KV_TYPE=f16` for full precision at twice the cache memory.
+
+The chat UI, agent graph and account gateway read the per-slot limit from llama.cpp at runtime, so changing `CONTEXT` or `PARALLEL` needs only `docker compose up -d`. The settings dialog lists budgets up to the new limit within 30 seconds. Saved chats with a larger budget are reduced to the limit for each turn. The reply limit stays at 4,096 tokens, or half the per-slot context when that is smaller.
+
+Measured with Qwen4 Q4_K_M, MTP and an 8-bit cache, memory is allocated when the server starts and does not grow as context fills:
+
+| Total context | System memory used |
+|---|---|
+| 16,384, 16-bit cache | 19 GB |
+| 1,048,576, 16-bit cache | 47 GB |
+| 1,048,576, 8-bit cache | 35 GB |
+
+Qwen4 keeps a full KV cache for only 10 of its 40 layers, so long context is cheap in memory. Other models can need several times more, so lower `CONTEXT` before switching to one. Prompt processing runs at about 64 tokens per second on CPU, so a 128K prompt takes about 35 minutes the first time. llama.cpp reuses the cached prefix of a continuing chat, but a slot that served someone else must process the history again. Generation speed was unchanged with 26,000 tokens of context.
+
 ## Compare CPU and Vulkan
 
-CPU mode uses eight threads and two slots sharing 16,384 context tokens. Keep 8,192 tokens per slot when adjusting PARALLEL and CONTEXT. Set THREADS and CONTEXT in the shell to tune. The optional Vulkan override maps only the render device. Try partial offload on the Radeon 780M with
+CPU mode uses eight threads and two slots sharing 262,144 context tokens, 131,072 per slot, with an 8-bit KV cache. Set THREADS, CONTEXT, PARALLEL and KV_TYPE in `.env` or the shell to tune. See [context size](#context-size). The optional Vulkan override maps only the render device. Try partial offload on the Radeon 780M with
 
 ```sh
 GPU_LAYERS=12 docker compose -f compose.yaml -f compose.vulkan.yaml up -d
@@ -216,7 +256,7 @@ For persistent chat, follow the [agent setup](agent/README.md). Local use requir
 
 4. Keep API caching disabled and host ports bound to loopback. Use the remote tests above with your own URLs. Verify unauthorized calls return 401 and authenticated streaming works before sending private prompts.
 
-The inference gateway forwards only `/v1/models`, `/v1/completions` and `/v1/chat/completions`. The gateways validate personal tokens and disable response buffering. The raw API accepts one text request and up to 4,096 reply tokens. The default is 1,024.
+The inference gateway forwards only `/v1/models`, `/v1/completions` and `/v1/chat/completions`. The gateways validate personal tokens and disable response buffering. The raw API accepts one text request and up to 4,096 reply tokens. The default is 1,024. Prompts must fit the per-slot context, 131,072 tokens by default.
 
 ## Stateful chat with Aegra
 

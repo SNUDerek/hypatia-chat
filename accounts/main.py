@@ -12,7 +12,7 @@ import invites
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from proxy import active, removing, router
+from proxy import active, removing, router, server_limits
 from pydantic import BaseModel, Field
 from security import connect, digest, hash_password, matches, validate
 
@@ -137,6 +137,11 @@ async def issue_session(conn, user, request, response):
         samesite="strict",
     )
     return profile(user)
+
+
+@app.get("/account/limits")
+async def limits(user=Depends(session)):
+    return await server_limits(app.state.client)
 
 
 @app.get("/account/me")

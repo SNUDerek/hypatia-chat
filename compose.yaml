@@ -26,13 +26,20 @@ services:
       - --threads
       - "${THREADS:-8}"
       - --ctx-size
-      - "${CONTEXT:-16384}"
+      - "${CONTEXT:-262144}"
       - --parallel
       - "${PARALLEL:-2}"
       - --no-ui
       - --no-slots
     environment:
       LLAMA_ARG_N_GPU_LAYERS: "0"
+      # Total context is split across PARALLEL slots. The app reads the per-slot size from /props.
+      LLAMA_ARG_CACHE_TYPE_K: "${KV_TYPE:-q8_0}"
+      LLAMA_ARG_CACHE_TYPE_V: "${KV_TYPE:-q8_0}"
+      # Multi-token prediction. Off unless .env names a draft head matching MODEL.
+      LLAMA_ARG_SPEC_TYPE: "${SPEC_TYPE:-none}"
+      LLAMA_ARG_SPEC_DRAFT_MODEL: "${DRAFT_MODEL:-}"
+      LLAMA_ARG_SPEC_DRAFT_N_MAX: "${DRAFT_N_MAX:-2}"
       HOME: /tmp
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]

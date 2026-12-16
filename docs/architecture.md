@@ -52,13 +52,13 @@ The public API is a subset of Aegra. `chat_target()` limits methods, routes and 
 
 ### Personal token to direct inference
 
-[Inference Nginx](../gateway.conf) forwards `GET /v1/models`, `POST /v1/completions` and `POST /v1/chat/completions` to accounts. In [proxy.py](../accounts/proxy.py), `raw_target()` filters fields, normalizes the output limit and supplies the private model key to `llm-api:8081`. The default reply budget is 1,024 tokens and the maximum is 4,096. These calls create no Aegra thread. Clients provide any required history.
+[Inference Nginx](../gateway.conf) forwards `GET /v1/models`, `POST /v1/completions` and `POST /v1/chat/completions` to accounts. The internal 8081 listener also allows `GET /props` so services can read the live context size. The public 8080 listener does not. In [proxy.py](../accounts/proxy.py), `raw_target()` filters fields, normalizes the output limit and supplies the private model key to `llm-api:8081`. The default reply budget is 1,024 tokens and the maximum is 4,096. These calls create no Aegra thread. Clients provide any required history.
 
 ### Streaming and concurrency
 
 - Direct chat completions emit OpenAI-style text deltas followed by `[DONE]`. Aegra emits named SSE events. Its message updates can repeat the full reply so far. Replace the displayed snapshot on each update. Appending snapshots duplicates text.
 - Nginx disables proxy buffering. `GatewayResponse` streams upstream bytes and releases the per-account slot on completion or disconnect. An upstream run can still finish after a disconnect. Check thread state before retrying a turn.
-- llama.cpp defaults to two slots, eight CPU threads and 16,384 total context tokens, currently 8,192 per slot. The account proxy allows one active generation per identity across both APIs. This limit, active-request tracking, account deletion guards and request throttling are process-local. Revisit coordination before adding workers or replicas.
+- llama.cpp defaults to two slots, eight CPU threads and 262,144 total context tokens, 131,072 per slot, with an 8-bit KV cache. The graph and accounts service read the per-slot size from the internal `/props` route. When `.env` enables [multi-token prediction](../README.md#multi-token-prediction), each slot drafts and verifies its own tokens. The account proxy allows one active generation per identity across both APIs. This limit, active-request tracking, account deletion guards and request throttling are process-local. Revisit coordination before adding workers or replicas.
 - Aegra runs with its in-process executor and Redis disabled. PostgreSQL preserves completed turns. In-flight runs have no durable worker recovery guarantee.
 
 ## Identity and data ownership

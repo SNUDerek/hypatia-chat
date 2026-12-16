@@ -62,13 +62,10 @@
       </select></label>
       <p>Higher levels use more reply tokens and may take longer. Support depends on the model.</p>
       <div class="pair">
-        <label>Context budget<select id="context">
-          <option value="2048">2,048 tokens</option><option value="4096">4,096 tokens</option>
-          <option value="6144">6,144 tokens</option><option value="8192">8,192 tokens</option>
-        </select></label>
+        <label>Context budget<select id="context"></select></label>
         <label>Reply limit<input type="number" id="max_tokens" min="64" max="4096" step="1"></label>
       </div>
-      <p>Context includes the prompt, recent messages and reply. Older messages stay in your chat. The server limit is 8,192 tokens.</p>
+      <p>Context includes the prompt, recent messages and reply. Older messages stay in your chat. The server limit is <span id="limit">8,192</span> tokens. Large budgets can take minutes to process when a long history is not already cached.</p>
     </fieldset>
     <p id="error" role="alert"></p>
     <div class="actions">

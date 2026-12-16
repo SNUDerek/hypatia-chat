@@ -252,8 +252,29 @@ $('form').onsubmit = async e => {
   } catch (error) { lock(false, error.message); }
 };
 
+// Context choices follow the running server. /account/limits reads llama.cpp's per-slot size.
+let limits = {context: 8192, max_reply: 4096};
+function contextOptions() {
+  const sizes = [2048, 4096, 6144, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576]
+    .filter(size => size < limits.context).concat(limits.context);
+  $('#context').replaceChildren(...sizes.map(size =>
+    new Option(size.toLocaleString('en-US') + ' tokens' + (size === limits.context ? ' (server limit)' : ''), size)));
+  $('#limit').textContent = limits.context.toLocaleString('en-US');
+  $('#max_tokens').max = limits.max_reply;
+  defaults.context = Math.min(6144, limits.context);
+  defaults.max_tokens = Math.min(1024, limits.max_reply);
+}
+async function loadLimits() {
+  const response = await fetch('/account/limits', {headers: {'X-Chat-UI': '1'}});
+  if (response.ok) limits = await response.json();
+  contextOptions();
+}
+
 function fill(values) {
   for (const key of Object.keys(defaults)) $('#' + key).value = values[key];
+  // Saved budgets above the current limit are clamped by the server, so show the limit.
+  if (Number(values.context) > limits.context) $('#context').value = limits.context;
+  else if (!$('#context').value) $('#context').value = defaults.context;
 }
 
 function edit(mode, thread) {
@@ -332,5 +353,6 @@ $('#new').onclick = () => openChat();
 $('#search').oninput = sidebar;
 $('#menu').onclick = () => document.body.classList.add('open');
 $('#close').onclick = $('#shade').onclick = () => document.body.classList.remove('open');
+loadLimits().catch(contextOptions);
 refresh().catch(error => { statusBox.textContent = error.message; });
 input.focus();

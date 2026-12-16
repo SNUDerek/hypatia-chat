@@ -2,6 +2,7 @@
 
 import hmac
 import re
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -114,6 +115,27 @@ async def chat_target(request, uid, path, body):
     return "http://aegra:2026" + path, agent_authorization(uid), body
 
 
+REPLY_MAX = 4096
+_context = {"at": 0.0, "value": None}
+
+
+async def server_limits(client):
+    """Per-slot context of the running llama.cpp server, cached for 30 seconds."""
+    if time.monotonic() - _context["at"] > 30 or _context["value"] is None:
+        try:
+            r = await client.get(
+                "http://llm-api:8081/props", headers={"Authorization": "Bearer " + llm_key}, timeout=5
+            )
+            r.raise_for_status()
+            _context["value"] = int(r.json()["default_generation_settings"]["n_ctx"])
+            _context["at"] = time.monotonic()
+        except (httpx.HTTPError, KeyError, TypeError, ValueError):
+            if _context["value"] is None:
+                raise HTTPException(503, "The model is starting. Please retry shortly.")
+    context = _context["value"]
+    return {"context": context, "max_reply": min(REPLY_MAX, context // 2)}
+
+
 def raw_target(request, path, body):
     if request.method == "GET" and path == "/v1/models":
         body = None
@@ -144,8 +166,8 @@ def raw_target(request, path, body):
         )
         body = {k: v for k, v in body.items() if k in allowed}
         limit = body.pop("max_completion_tokens", body.get("max_tokens", 1024))
-        if type(limit) is not int or not 1 <= limit <= 4096:
-            raise HTTPException(422, "Use a reply limit from 1 to 4096 tokens.")
+        if type(limit) is not int or not 1 <= limit <= REPLY_MAX:
+            raise HTTPException(422, f"Use a reply limit from 1 to {REPLY_MAX} tokens.")
         body["max_tokens"] = limit
         if "prompt" in body and not isinstance(body["prompt"], str):
             raise HTTPException(422, "Submit one text prompt.")
